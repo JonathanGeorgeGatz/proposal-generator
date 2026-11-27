@@ -22,7 +22,8 @@ WHAT'S IN THIS FOLDER
                              price, the duplicate row priced twice, the one-cent schedule)
 
 HOW TO USE IT ON YOUR OWN JOBS
-1. Open Proposal_Generator.html. Click "Load the sample job" to see it work.
+1. Open Proposal_Generator.html. Press "Try the sample business" to see it work.
+   For your own job, drop in (or paste) your two CSVs and press "Build the proposal".
 2. Make your items CSV with columns: Line, Section, Item, Qty, Unit, Unit Price, Optional.
    Mark client-choice upgrades with "yes" in Optional; leave it blank otherwise.
 3. Make your library CSV with columns: Kind, Fieldname, Text. Fields you need: business, client,

@@ -2,82 +2,285 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Proposal Generator</title>
+<meta name="description" content="Free, offline proposal generator: your priced line items plus your own clause library become a signable proposal — options, a payment schedule that always adds up, and not one invented sentence.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23d9a06b'/%3E%3Cstop offset='.5' stop-color='%23b0703c'/%3E%3Cstop offset='1' stop-color='%237a4520'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='29' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='23' fill='none' stroke='%23f6f1e7' stroke-width='1.5' stroke-dasharray='2 3'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-family='Baskerville,Georgia,serif' font-style='italic' font-size='28' fill='%23f6f1e7'%3EP%3C/text%3E%3C/svg%3E">
+<!-- IDENTITY: "Letterpress Stationery" — cream cotton paper, debossed serif, copper-foil seal, deckled proposal sheet on a desk. (11-27 identity rule) -->
 <style>
-:root{--ink:#23262B;--dim:#6A7076;--line:#D9D6CE;--paper:#F5F4F0;--panel:#FFFFFF;--acc:#3A4E9F;--sig:#B5641F;--warn:#A4312A;--ok:#2F6B4F;
---mono:"SF Mono",Menlo,Consolas,monospace;--sans:-apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif;--serif:Georgia,"Times New Roman",serif}
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans);padding:26px 30px 60px}
-h1{font-size:26px;letter-spacing:-.01em}
-h1 small{font-size:14px;color:var(--dim);font-weight:400;margin-left:10px}
-.sub{color:var(--dim);font-size:14px;margin:4px 0 16px}
-#banner{display:none;background:var(--warn);color:#fff;font-weight:800;font-size:19px;padding:12px 18px;border-radius:10px;margin:0 0 16px}
-.wrap{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
-textarea{width:100%;height:120px;font:12px/1.4 var(--mono);border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel);color:var(--ink)}
-label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);display:block;margin-bottom:5px}
-.bar{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:18px}
-.bar .f{display:flex;flex-direction:column;gap:5px}
-input[type=number]{font:15px var(--sans);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:92px}
-select{font:15px var(--sans);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:230px}
-button{font:15px/1 var(--sans);font-weight:700;padding:11px 20px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
-button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
-.note{font-size:13px;color:var(--dim)}
-#fict{display:none;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--sig);border:1px solid var(--sig);border-radius:7px;padding:4px 10px}
-#stage{display:none;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}
-#doc{background:#FFFDF8;border:1px solid var(--line);border-radius:4px;box-shadow:0 2px 14px rgba(35,38,43,.08);padding:44px 48px;font:15.5px/1.62 var(--serif)}
-#doc .dhead{border-bottom:3px solid var(--acc);padding-bottom:14px;margin-bottom:18px}
-#doc .biz{font:700 21px var(--sans);letter-spacing:.01em;color:var(--acc)}
-#doc .proj{font:700 16px var(--serif);margin-top:10px}
-#doc .meta{font:13px var(--sans);color:var(--dim);margin-top:4px}
+:root{
+  --bg:#efe8da; --desk:#e6dccb; --paper:#fbf7ee; --sheet:#fffcf5; --ink:#1f2a22; --mute:#5b5f55; --dim:#8a8a7c; --line:#ddd3c0; --line2:#ebe3d3;
+  --forest:#1f3d2b; --forest-ink:#f6f1e7; --copper:#8a5228; --foil1:#e3ad78; --foil2:#b0703c; --foil3:#7a4520;
+  --good:#2c6a45; --good-bg:#e6efe3; --bad:#a3322a; --bad-bg:#f6e4df; --warn:#94600f; --warn-bg:#f5ead3;
+  --serif:Baskerville,"Baskerville Old Face","Big Caslon","Libre Baskerville",Garamond,"Hoefler Text","Times New Roman",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --deboss:0 1px 0 rgba(255,255,255,.75),0 -1px 0 rgba(60,40,20,.10);
+  --lift:0 1px 1px rgba(60,45,25,.06),0 18px 40px -22px rgba(60,45,25,.45);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#0f1712; --desk:#131d17; --paper:#17221b; --sheet:#fffcf5; --ink:#ece6d8; --mute:#b4b3a3; --dim:#7f8577; --line:#2a382f; --line2:#223028;
+  --forest:#9cc7a8; --forest-ink:#0f1712; --copper:#d9a06b; --foil1:#f0c08e; --foil2:#d39360; --foil3:#a3683b;
+  --good:#7fcf9c; --good-bg:#142a1d; --bad:#f08a80; --bad-bg:#331a17; --warn:#e8b360; --warn-bg:#2e2412;
+  --deboss:0 1px 0 rgba(0,0,0,.55); --lift:0 1px 1px rgba(0,0,0,.4),0 22px 44px -22px rgba(0,0,0,.8);}}
+:root[data-theme=dark]{
+  --bg:#0f1712; --desk:#131d17; --paper:#17221b; --sheet:#fffcf5; --ink:#ece6d8; --mute:#b4b3a3; --dim:#7f8577; --line:#2a382f; --line2:#223028;
+  --forest:#9cc7a8; --forest-ink:#0f1712; --copper:#d9a06b; --foil1:#f0c08e; --foil2:#d39360; --foil3:#a3683b;
+  --good:#7fcf9c; --good-bg:#142a1d; --bad:#f08a80; --bad-bg:#331a17; --warn:#e8b360; --warn-bg:#2e2412;
+  --deboss:0 1px 0 rgba(0,0,0,.55); --lift:0 1px 1px rgba(0,0,0,.4),0 22px 44px -22px rgba(0,0,0,.8);}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font:15.5px/1.55 var(--sans);-webkit-font-smoothing:antialiased;
+  background:radial-gradient(1200px 600px at 80% -10%,rgba(176,112,60,.10),transparent 60%),
+  repeating-linear-gradient(0deg,rgba(120,100,70,.025) 0 1px,transparent 1px 3px),var(--bg)}
+a{color:inherit}
+.wrap{max-width:1160px;margin:0 auto;padding:0 16px}
+@media(min-width:760px){.wrap{padding:0 30px}}
+.sc{font-variant:small-caps;letter-spacing:.08em;text-transform:lowercase}
+/* brand bar */
+.bar{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:12px;height:58px}
+.mono-seal{width:34px;height:34px;flex:none;display:block}
+.bar b{font:600 18px var(--serif);letter-spacing:.01em;white-space:nowrap}
+.pill{font:600 12px var(--sans);color:var(--forest);border:1px solid color-mix(in srgb,var(--forest) 35%,var(--line));border-radius:999px;padding:4px 11px;white-space:nowrap}
+.sp{flex:1}
+.lnk{color:var(--mute);text-decoration:none;font:600 14px var(--sans);white-space:nowrap}
+.lnk:hover{color:var(--ink)}
+.tbtn{appearance:none;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:2px;padding:6px 11px;font:600 14px var(--sans);cursor:pointer}
+@media(max-width:640px){.hide-s{display:none}}
+/* hero */
+.hero{display:grid;gap:30px;align-items:center;padding:44px 0 30px}
+@media(min-width:920px){.hero{grid-template-columns:1.2fr .9fr}}
+.eyebrow{font:600 13px var(--serif);color:var(--copper)}
+.eyebrow span{font-variant:small-caps;letter-spacing:.14em;text-transform:lowercase}
+h1{font:400 clamp(34px,5.2vw,58px)/1.05 var(--serif);letter-spacing:-.01em;margin:12px 0 16px;color:var(--ink);text-shadow:var(--deboss)}
+h1 i{color:var(--forest)}
+.lede{color:var(--mute);font-size:17px;max-width:58ch;margin:0}
+.rule{height:2px;width:120px;margin:22px 0 0;background:linear-gradient(90deg,var(--foil3),var(--foil1),var(--foil2),var(--foil3));border-radius:1px}
+/* the sealed card (signature visual, part 1) */
+.cardwrap{justify-self:center;width:100%;max-width:420px;filter:drop-shadow(0 22px 26px rgba(60,45,25,.28))}
+.scard{position:relative;background:var(--sheet);color:#1f2a22;padding:30px 30px 26px;transform:rotate(-1.6deg);
+  clip-path:var(--deckle,none)}
+.scard:before{content:"";position:absolute;inset:12px;border:1px solid rgba(176,112,60,.55);pointer-events:none}
+.scard:after{content:"";position:absolute;inset:16px;border:.5px solid rgba(176,112,60,.35);pointer-events:none}
+.scard .k{font:600 11px var(--serif);font-variant:small-caps;letter-spacing:.2em;text-transform:lowercase;color:#8a5228}
+.scard .proj{font:italic 400 19px/1.3 var(--serif);margin:8px 74px 18px 0;color:#1f3d2b;min-height:50px;text-shadow:0 1px 0 #fff}
+.scard .tot{font:400 clamp(30px,4.6vw,42px)/1 var(--serif);font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.01em;text-shadow:0 1px 0 #fff,0 -1px 0 rgba(60,40,20,.12)}
+.scard .tot.wait{color:#b8ad98}
+.scard .meta{display:flex;justify-content:space-between;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid #e8dfcd;font:12.5px var(--sans);color:#6b6a5e}
+.scard .seal{position:absolute;right:20px;top:20px;width:76px;height:76px;transform:rotate(8deg);filter:drop-shadow(0 4px 6px rgba(80,40,10,.35))}
+.scard.withheld .seal{filter:grayscale(1) opacity(.5)}
+/* desk: intake */
+.desk{background:var(--desk);border:1px solid var(--line);padding:22px;border-radius:2px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.desk h2{margin:0 0 14px;font:400 22px var(--serif);text-shadow:var(--deboss)}
+.desk h2 span{font:600 12px var(--serif);font-variant:small-caps;letter-spacing:.16em;text-transform:lowercase;color:var(--copper);margin-left:10px}
+.slots{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:780px){.slots{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.slot{background:var(--paper);border:1px solid var(--line);border-radius:2px;box-shadow:var(--lift)}
+.drop{position:relative;display:flex;gap:14px;align-items:flex-start;padding:18px 18px 14px;cursor:pointer;transition:background .15s}
+.drop:hover,.drop.over{background:color-mix(in srgb,var(--foil2) 8%,var(--paper))}
+.drop .num{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:italic 400 20px var(--serif);color:var(--forest-ink);background:var(--forest);box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.drop.loaded .num{background:linear-gradient(135deg,var(--foil1),var(--foil2) 55%,var(--foil3));color:#fff}
+.drop h3{margin:0;font:600 17px var(--serif)}
+.drop .hint{color:var(--mute);font-size:13.5px}
+.drop .cols{font:12px var(--mono);color:var(--dim);margin-top:3px}
+.drop .state{font:600 13px var(--sans);color:var(--good);margin-top:4px}
+.drop .state:empty{display:none}
+.drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.drop:focus-within{outline:2px solid var(--copper);outline-offset:-2px}
+details.paste{border-top:1px dashed var(--line);padding:8px 18px 12px}
+details.paste summary{cursor:pointer;font:600 13px var(--sans);color:var(--copper);list-style:none}
+details.paste summary::-webkit-details-marker{display:none}
+details.paste summary:before{content:"✎ "}
+textarea{width:100%;height:120px;margin-top:8px;font:12px/1.4 var(--mono);border:1px solid var(--line);border-radius:2px;padding:10px;background:var(--sheet);color:#1f2a22;resize:vertical}
+.terms{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+.term{flex:1 1 200px;background:var(--paper);border:1px solid var(--line);border-radius:2px;padding:10px 14px}
+.term label{display:block;font:600 12px var(--serif);font-variant:small-caps;letter-spacing:.14em;text-transform:lowercase;color:var(--copper)}
+.term select,.term input{width:100%;font:500 15px var(--sans);color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--line);padding:5px 0;outline:0;border-radius:0}
+.term select option{color:#111;background:#fff}
+.term:focus-within{border-color:var(--copper)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.btn{appearance:none;font:600 15px var(--sans);padding:12px 20px;border-radius:2px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;transition:transform .1s,box-shadow .15s}
+.btn:hover{border-color:var(--dim)}
+.btn.primary{background:var(--forest);border-color:var(--forest);color:var(--forest-ink);box-shadow:inset 0 -2px 0 rgba(0,0,0,.2),0 10px 20px -14px var(--forest)}
+.btn.foil{background:linear-gradient(135deg,var(--foil1),var(--foil2) 55%,var(--foil3));border-color:var(--foil3);color:#fff;text-shadow:0 1px 0 rgba(80,40,10,.4)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+#fict{display:none;font:600 12px var(--serif);font-variant:small-caps;letter-spacing:.12em;text-transform:lowercase;color:var(--copper);border:1px solid var(--copper);border-radius:2px;padding:3px 10px}
+#msg{display:none;margin-top:14px;padding:12px 16px;border-left:3px solid var(--warn);background:var(--warn-bg);color:var(--ink);font-size:14.5px}
+/* results */
+.empty{margin:30px 0 0;padding:44px 20px;text-align:center;color:var(--mute);border:1px dashed var(--line)}
+.empty b{display:block;font:400 22px var(--serif);color:var(--ink);margin-bottom:4px;text-shadow:var(--deboss)}
+.banner{display:none;gap:14px;align-items:flex-start;margin:30px 0 16px;padding:16px 20px;border:1px solid;border-radius:2px}
+.banner .st{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:italic 700 20px var(--serif);color:#fff}
+.banner .lab{font:600 12px var(--serif);font-variant:small-caps;letter-spacing:.16em;text-transform:lowercase}
+.banner .txt{font:600 18px/1.35 var(--serif);margin-top:2px}
+.banner .why{color:var(--mute);font-size:14px;margin-top:3px}
+.banner.bad{background:var(--bad-bg);border-color:color-mix(in srgb,var(--bad) 35%,transparent)} .banner.bad .st{background:var(--bad)} .banner.bad .lab,.banner.bad .txt{color:var(--bad)}
+.banner.good{background:var(--good-bg);border-color:color-mix(in srgb,var(--good) 35%,transparent)} .banner.good .st{background:var(--good)} .banner.good .lab,.banner.good .txt{color:var(--good)}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);margin:0 0 26px}
+@media(min-width:880px){.figs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.fig{padding:14px 16px;border-right:1px solid var(--line);min-width:0}
+.fig:last-child{border-right:0}
+@media(max-width:879px){.fig:nth-child(2n){border-right:0}.fig:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+.fig .k{font:600 12px var(--serif);font-variant:small-caps;letter-spacing:.14em;text-transform:lowercase;color:var(--copper)}
+.fig .v{font:400 clamp(24px,3vw,32px)/1.15 var(--serif);font-variant-numeric:lining-nums tabular-nums;margin-top:4px;overflow-wrap:anywhere;text-shadow:var(--deboss)}
+.fig .d{font-size:13px;color:var(--mute)}
+#stage{display:none;grid-template-columns:minmax(0,1fr);gap:26px;align-items:start}
+@media(min-width:1000px){#stage{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}}
+/* the proposal sheet (signature visual, part 2) */
+.sheetwrap{filter:drop-shadow(0 26px 30px rgba(60,45,25,.30)) drop-shadow(0 2px 2px rgba(60,45,25,.12))}
+#doc{position:relative;background:var(--sheet);color:#1f2a22;padding:58px 56px 46px;font:15.5px/1.65 var(--serif);clip-path:var(--deckle,none)}
+#doc .dhead{border-bottom:1px solid #b0703c;border-top:3px solid #b0703c;padding-top:14px;padding-bottom:16px;margin-bottom:20px;position:relative}
+#doc .dhead:after{content:"";position:absolute;left:0;right:0;bottom:-4px;border-bottom:.5px solid rgba(176,112,60,.6)}
+#doc .biz{font:600 13px var(--serif);font-variant:small-caps;letter-spacing:.22em;text-transform:lowercase;color:#8a5228}
+#doc .proj{font:italic 400 26px/1.25 var(--serif);margin-top:8px;color:#1f3d2b;text-shadow:0 1px 0 #fff}
+#doc .meta{font:13px var(--sans);color:#6b6a5e;margin-top:6px}
 #doc p{margin:0 0 12px}
-#doc h3{font:700 13px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin:20px 0 8px}
+#doc h3{font:600 13px var(--serif);font-variant:small-caps;letter-spacing:.2em;text-transform:lowercase;color:#1f3d2b;margin:24px 0 8px;display:flex;align-items:center;gap:10px}
+#doc h3:after{content:"";flex:1;height:.5px;background:rgba(176,112,60,.6)}
 #doc table{width:100%;border-collapse:collapse;font:13.5px var(--sans);margin-bottom:8px}
-#doc th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);text-align:left;padding:4px 8px;border-bottom:2px solid var(--line)}
-#doc td{padding:5px 8px;border-top:1px solid #ECE9E1;font-variant-numeric:tabular-nums;vertical-align:top}
-#doc td.n,#doc th.n{text-align:right}
-#doc tr.sec td{font:700 13px var(--sans);background:#F4F2EB;padding-top:7px;padding-bottom:7px}
-#doc tr.sub td{font-weight:700;border-top:2px solid var(--line)}
-#doc tr.total td{font:800 15px var(--sans);border-top:3px double var(--ink)}
+#doc th{font:600 11px var(--sans);text-transform:uppercase;letter-spacing:.08em;color:#8a8a7c;text-align:left;padding:5px 8px;border-bottom:1px solid #d9cdb4}
+#doc td{padding:6px 8px;border-top:1px solid #efe7d6;font-variant-numeric:tabular-nums;vertical-align:top}
+#doc td.n,#doc th.n{text-align:right;white-space:nowrap}
+#doc tr.sec td{font:italic 600 14px var(--serif);background:#f7f0e2;color:#1f3d2b;padding-top:8px;padding-bottom:8px}
+#doc tr.sub td{font-weight:700;border-top:1px solid #d9cdb4}
+#doc tr.total td{font:600 16px var(--serif);border-top:3px double #1f2a22}
 #doc .optrow label{all:unset;cursor:pointer}
-#doc input[type=checkbox]{width:16px;height:16px;accent-color:var(--acc);vertical-align:-2px;margin-right:7px}
-#doc .sig{display:grid;grid-template-columns:1fr 1fr;gap:34px;margin-top:30px;font:13px var(--sans)}
-#doc .sig .box{border-top:1.5px solid var(--ink);padding-top:6px;color:var(--dim)}
-#doc .chrome{font:11.5px var(--sans);color:var(--dim);margin-top:26px;border-top:1px solid var(--line);padding-top:9px}
-aside section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
-aside h2{font-size:16px;margin-bottom:4px}
-aside .why{font-size:13px;color:var(--dim);margin-bottom:10px}
+#doc input[type=checkbox]{width:16px;height:16px;accent-color:#1f3d2b;vertical-align:-2px;margin-right:7px}
+#doc .sig{display:grid;grid-template-columns:1fr 1fr;gap:34px;margin-top:34px;font:13px var(--sans)}
+#doc .sig .box{border-top:1px solid #1f2a22;padding-top:6px;color:#6b6a5e}
+#doc .chrome{font:11.5px var(--sans);color:#8a8a7c;margin-top:28px;border-top:1px solid #e8dfcd;padding-top:9px}
+#doc .tblx{overflow-x:auto}
+@media(max-width:640px){#doc{padding:38px 16px 30px;overflow-x:auto}#doc table{font-size:12px}#doc td,#doc th{padding:5px 4px}#doc td.n{white-space:normal}#doc .sig{grid-template-columns:1fr;gap:22px}#doc .proj{font-size:21px}}
+/* side column */
+aside section{background:var(--paper);border:1px solid var(--line);border-radius:2px;padding:18px 18px 14px;margin-bottom:18px;box-shadow:var(--lift)}
+aside h2{margin:0 0 4px;font:400 20px var(--serif);text-shadow:var(--deboss)}
+aside .why{font-size:13px;color:var(--mute);margin-bottom:10px}
+.tbl{overflow-x:auto}
 aside table{width:100%;border-collapse:collapse;font-size:13.5px}
-aside th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);text-align:left;padding:4px 6px;border-bottom:2px solid var(--line)}
-aside td{padding:5px 6px;border-top:1px solid #ECE8DF;vertical-align:top}
-#recon{font:13px/1.7 var(--mono);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
-#recon .ok{color:var(--ok);font-weight:700} #recon .bad{color:var(--warn);font-weight:700}
-footer{margin-top:24px;font-size:12.5px;color:var(--dim)}
-@media (max-width:980px){#stage{grid-template-columns:1fr}.wrap{grid-template-columns:1fr}#doc{padding:26px 22px}}
+aside th{font:600 11px var(--sans);text-transform:uppercase;letter-spacing:.07em;color:var(--dim);text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}
+aside td{padding:6px;border-top:1px solid var(--line2);vertical-align:top}
+aside td.n,aside th.n{text-align:right}
+.note{font-size:13px;color:var(--mute)}
+#recon{list-style:none;margin:0;padding:0}
+#recon li{display:grid;grid-template-columns:86px 1fr;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line2);font-size:13.5px}
+#recon li:first-child{border-top:0}
+#recon .rk{font:600 12px var(--serif);font-variant:small-caps;letter-spacing:.14em;text-transform:lowercase;color:var(--copper);padding-top:1px}
+#recon .rd{color:var(--ink)}
+#recon .rs{grid-column:2;justify-self:start;font:600 11.5px var(--sans);border-radius:999px;padding:2px 10px}
+#recon .rs.ok{background:var(--good-bg);color:var(--good)} #recon .rs.bad{background:var(--bad-bg);color:var(--bad)}
+footer{color:var(--dim);font-size:13px;padding:34px 0 54px;margin-top:40px;border-top:1px solid var(--line);display:grid;gap:6px}
+footer a{color:var(--mute)}
+.fade{animation:fade .45s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.scard{transform:none}}
+@media print{
+  body{background:#fff}
+  body *{visibility:hidden}
+  #docwrap,#docwrap *{visibility:visible}
+  #docwrap{position:absolute;left:0;top:0;width:100%;filter:none}
+  #doc{clip-path:none;padding:0;box-shadow:none}
+  }
 </style></head><body>
-<h1>The Proposal Generator <small>the quote you priced, grown into the document a client signs</small></h1>
-<div class="sub">Everything runs in this page. Nothing you paste leaves your machine, and not one sentence in the document is written by the machine — every paragraph comes from your own library, and the page proves it on every run. <span id="fict">fictional sample data</span></div>
-<div id="banner"></div>
-<div class="wrap">
-  <div><label>the job's line items (CSV: Line, Section, Item, Qty, Unit, Unit Price, Optional)</label><textarea id="icsv" spellcheck="false"></textarea></div>
-  <div><label>your proposal library (CSV: Kind, Fieldname, Text — your names, your clauses, your words)</label><textarea id="lcsv" spellcheck="false"></textarea></div>
-</div>
-<div class="bar">
-  <button id="sample">Load the sample job</button>
-  <button id="go" class="primary">Build the proposal</button>
-  <div class="f"><label for="s_sched">payment schedule</label><select id="s_sched"><option value="50-40-10">50 / 40 / 10</option><option value="40-40-20">40 / 40 / 20</option><option value="thirds">thirds (34 / 33 / 33)</option></select></div>
-  <div class="f"><label for="s_days">valid for (days)</label><input id="s_days" type="number" value="30" min="1" step="1"></div>
-  <div class="f"><label for="s_detail">pricing detail</label><select id="s_detail"><option value="itemized">every line, itemized</option><option value="summary">section subtotals only</option></select></div>
-  <button id="dl">Download the proposal (HTML)</button>
-</div>
-<div id="stage">
-<div id="doc"></div>
-<aside>
-<section><h2>Rows this page refused</h2>
-<div class="why">A row that can't be trusted is refused and listed with its reason — never silently swallowed. A proposal is a signing document; guessing has no place in one.</div>
-<table><thead><tr><th>File</th><th class="n">Row</th><th>Id / key</th><th>Reason</th></tr></thead><tbody id="refT"></tbody></table></section>
-<div id="recon"></div>
-</aside>
-</div>
-<footer>The Proposal Generator · built on "Build It With AI" · one file, no internet, no account. Sample business (Juniper & Stone Landscaping, proposing to Priya and Sam Calloway) is fictional. Table headers, schedule labels and signature labels are fixed page chrome; every sentence comes from your library.</footer>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="foil" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9b98a"/><stop offset=".45" stop-color="#b0703c"/><stop offset=".7" stop-color="#d9a06b"/><stop offset="1" stop-color="#7a4520"/></linearGradient>
+  <symbol id="seal" viewBox="0 0 100 100">
+    <path d="M50 3 L57 9 66 6 71 14 80 14 82 23 90 27 88 36 95 42 90 50 95 58 88 64 90 73 82 77 80 86 71 86 66 94 57 91 50 97 43 91 34 94 29 86 20 86 18 77 10 73 12 64 5 58 10 50 5 42 12 36 10 27 18 23 20 14 29 14 34 6 43 9Z" fill="url(#foil)"/>
+    <circle cx="50" cy="50" r="33" fill="none" stroke="#fbeedd" stroke-width="1.2" stroke-dasharray="1.6 2.6"/>
+    <circle cx="50" cy="50" r="27" fill="none" stroke="rgba(90,45,15,.45)" stroke-width=".8"/>
+    <text x="50" y="62" text-anchor="middle" font-family="Baskerville,'Big Caslon',Georgia,serif" font-style="italic" font-size="34" fill="#fff8ec">P</text>
+  </symbol>
+</defs></svg>
+
+<header class="bar"><div class="wrap">
+  <svg class="mono-seal" aria-hidden="true"><use href="#seal"/></svg>
+  <b>The Proposal Generator</b><span class="pill hide-s">runs offline · nothing you add leaves this page</span>
+  <span class="sp"></span>
+  <a class="lnk hide-s" href="https://jonathangeorgegatz.github.io/tools/" target="_blank" rel="noopener">More free tools</a>
+  <button class="tbtn" id="theme" aria-label="Toggle dark mode">◐</button>
+</div></header>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <div class="eyebrow"><span>Build It With AI · Episode 18 · free tool</span></div>
+      <h1>The quote you priced, <i>grown into the document a client signs.</i></h1>
+      <p class="lede">Scope by section, options the client can accept, a payment schedule that always adds up — and terms that contain not one sentence the machine invented. Every paragraph comes from your own library file, and the page proves it on every run.</p>
+      <div class="rule" aria-hidden="true"></div>
+    </div>
+    <div class="cardwrap" aria-live="polite">
+      <div class="scard" id="scard">
+        <svg class="seal" aria-hidden="true"><use href="#seal"/></svg>
+        <div class="k">Proposal</div>
+        <div class="proj" id="sc_proj">awaiting your job &amp; your library</div>
+        <div class="k">Contract total</div>
+        <div class="tot wait" id="sc_tot">$ —</div>
+        <div class="meta"><span id="sc_opts">options · —</span><span id="sc_sched">schedule · —</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="desk" aria-label="Your files and terms">
+    <h2>The writing desk <span>two files · three terms</span></h2>
+    <div class="slots">
+      <div class="slot">
+        <label class="drop" id="drop_i"><input type="file" id="fi_items" accept=".csv,text/csv" aria-label="Choose the line items CSV">
+          <span class="num" aria-hidden="true">i</span>
+          <span><h3>The job's line items</h3><span class="hint">Drop the CSV here or click to choose.</span>
+          <div class="cols">Line, Section, Item, Qty, Unit, Unit Price, Optional</div><div class="state" id="st_i"></div></span></label>
+        <details class="paste"><summary>or paste it</summary><textarea id="icsv" spellcheck="false" aria-label="Line items CSV"></textarea></details>
+      </div>
+      <div class="slot">
+        <label class="drop" id="drop_l"><input type="file" id="fi_lib" accept=".csv,text/csv" aria-label="Choose the proposal library CSV">
+          <span class="num" aria-hidden="true">ii</span>
+          <span><h3>Your proposal library</h3><span class="hint">Your names, your clauses, your words.</span>
+          <div class="cols">Kind, Fieldname, Text</div><div class="state" id="st_l"></div></span></label>
+        <details class="paste"><summary>or paste it</summary><textarea id="lcsv" spellcheck="false" aria-label="Proposal library CSV"></textarea></details>
+      </div>
+    </div>
+    <div class="terms">
+      <div class="term"><label for="s_sched">Payment schedule</label><select id="s_sched"><option value="50-40-10">50 / 40 / 10</option><option value="40-40-20">40 / 40 / 20</option><option value="thirds">thirds (34 / 33 / 33)</option></select></div>
+      <div class="term"><label for="s_days">Valid for (days)</label><input id="s_days" type="number" value="30" min="1" step="1"></div>
+      <div class="term"><label for="s_detail">Pricing detail</label><select id="s_detail"><option value="itemized">every line, itemized</option><option value="summary">section subtotals only</option></select></div>
+    </div>
+    <div class="actions">
+      <button class="btn foil" id="sample">Try the sample business</button>
+      <button class="btn primary" id="go">Build the proposal</button>
+      <span id="fict">fictional sample data · Juniper &amp; Stone</span>
+      <span class="sp"></span>
+      <button class="btn" id="dl" disabled>Download the proposal (HTML)</button>
+      <button class="btn" id="csv" disabled>Findings CSV</button>
+      <button class="btn" id="print" disabled>Print</button>
+    </div>
+    <div id="msg" role="status"></div>
+  </section>
+
+  <div class="empty fade" id="empty"><b>A blank sheet, for now</b>Add both files, or press “Try the sample business” to watch a full proposal assemble from a fictional landscaper's job.</div>
+
+  <div id="out" hidden>
+    <div class="banner bad fade" id="banner" role="alert"><div class="st">!</div><div><div class="lab">Withheld</div><div class="txt" id="bannertext"></div><div class="why">A document you sign has no room for “probably fine”.</div></div></div>
+    <div class="banner good fade" id="okbanner"><div class="st">✓</div><div><div class="lab">Ready to sign</div><div class="txt" id="oktext"></div></div></div>
+    <div class="figs fade" id="figs">
+      <div class="fig"><div class="k">Base price</div><div class="v" id="f_base">—</div><div class="d" id="f_based">&nbsp;</div></div>
+      <div class="fig"><div class="k">Contract total</div><div class="v" id="f_total">—</div><div class="d" id="f_totald">&nbsp;</div></div>
+      <div class="fig"><div class="k">Options accepted</div><div class="v" id="f_opts">—</div><div class="d">tick them on the sheet</div></div>
+      <div class="fig"><div class="k">Rows refused</div><div class="v" id="f_ref">—</div><div class="d" id="f_refd">&nbsp;</div></div>
+    </div>
+    <div id="stage">
+      <div class="sheetwrap fade" id="docwrap"><div id="doc"></div></div>
+      <aside>
+        <section class="fade"><h2>Rows this page refused</h2>
+          <div class="why">A row that can't be trusted is refused and listed with its reason — never silently swallowed. A proposal is a signing document; guessing has no place in one.</div>
+          <div class="tbl"><table><thead><tr><th>File</th><th class="n">Row</th><th>Id / key</th><th>Reason</th></tr></thead><tbody id="refT"></tbody></table></div></section>
+        <section class="fade"><h2>Self-audit</h2><div class="why">Run every time, before a single sentence reaches the sheet.</div><ul id="recon"></ul></section>
+      </aside>
+    </div>
+  </div>
+
+  <footer>
+    <div>Everything runs in this page. Nothing you paste leaves your machine, and not one sentence in the document is written by the machine — every paragraph comes from your own library. Table headers, schedule labels and signature labels are fixed page chrome.</div>
+    <div>Sample business (Juniper &amp; Stone Landscaping, proposing to Priya and Sam Calloway) is fictional. Not legal advice — have your own terms reviewed.</div>
+    <div>Made on <a href="https://www.youtube.com/@jonathangatz" target="_blank" rel="noopener">Build It With AI</a> · <a href="https://jonathangeorgegatz.github.io/tools/" target="_blank" rel="noopener">all the free tools</a></div>
+  </footer>
+</main>
 <script>// The Proposal Generator — final engine (Episode 18). All money in integer cents; quantities in
 // integer hundredths; every division through halfUpDiv so two implementations cannot drift.
 // The engine NEVER writes a sentence: every paragraph is a library clause with fields filled,
@@ -381,45 +584,136 @@ function docHtml(R,forDownload){
   h+='<div class="chrome">Table headers, schedule labels and signature labels are fixed page chrome. Every sentence above comes from the library file, fields filled — audited on every run.</div>';
   return h;
 }
+const DOC_CSS='body{margin:0;background:#fff;color:#1f2a22;font:15.5px/1.65 Baskerville,"Big Caslon",Garamond,"Times New Roman",serif}'
+ +'#doc{max-width:760px;margin:0 auto;padding:48px 40px}'
+ +'#doc .dhead{border-bottom:1px solid #b0703c;padding-bottom:16px;margin-bottom:20px}'
+ +'#doc .biz{font-weight:600;font-size:13px;font-variant:small-caps;letter-spacing:.22em;text-transform:lowercase;color:#8a5228}'
+ +'#doc .proj{font-style:italic;font-size:26px;line-height:1.25;margin-top:8px;color:#1f3d2b}'
+ +'#doc .meta{font:13px -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#6b6a5e;margin-top:6px}'
+ +'#doc p{margin:0 0 12px}'
+ +'#doc h3{font-weight:600;font-size:13px;font-variant:small-caps;letter-spacing:.2em;text-transform:lowercase;color:#1f3d2b;margin:24px 0 8px;border-bottom:.5px solid #c9a27a;padding-bottom:4px}'
+ +'#doc table{width:100%;border-collapse:collapse;font:13.5px -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;margin-bottom:8px}'
+ +'#doc th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#8a8a7c;text-align:left;padding:5px 8px;border-bottom:1px solid #d9cdb4}'
+ +'#doc td{padding:6px 8px;border-top:1px solid #efe7d6;font-variant-numeric:tabular-nums;vertical-align:top}'
+ +'#doc td.n,#doc th.n{text-align:right;white-space:nowrap}'
+ +'#doc tr.sec td{font-style:italic;font-weight:600;background:#f7f0e2;color:#1f3d2b}'
+ +'#doc tr.sub td{font-weight:700;border-top:1px solid #d9cdb4}'
+ +'#doc tr.total td{font-weight:700;font-size:15px;border-top:3px double #1f2a22}'
+ +'#doc .sig{display:grid;grid-template-columns:1fr 1fr;gap:34px;margin-top:34px;font:13px -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}'
+ +'#doc .sig .box{border-top:1px solid #1f2a22;padding-top:6px;color:#6b6a5e}'
+ +'#doc .chrome{font:11.5px -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#8a8a7c;margin-top:28px;border-top:1px solid #e8dfcd;padding-top:9px}'
+ +'@media print{#doc{padding:0}}';
+function showMsg(t){const m=$("msg");m.textContent=t;m.style.display="block";}
+function hideMsg(){$("msg").style.display="none";}
+function deckle(seed,n,amp){ // deterministic deckled-edge polygon (percent units)
+  let s=seed;const r=()=>{s=(s*9301+49297)%233280;return s/233280;};
+  const pts=[];
+  for(let i=0;i<=n;i++)pts.push((i/n*100).toFixed(2)+"% "+(r()*amp).toFixed(2)+"%");
+  for(let i=0;i<=n;i++)pts.push((100-r()*amp*.6).toFixed(2)+"% "+(i/n*100).toFixed(2)+"%");
+  for(let i=n;i>=0;i--)pts.push((i/n*100).toFixed(2)+"% "+(100-r()*amp).toFixed(2)+"%");
+  for(let i=n;i>=0;i--)pts.push((r()*amp*.6).toFixed(2)+"% "+(i/n*100).toFixed(2)+"%");
+  return "polygon("+pts.join(",")+")";
+}
+$("doc").style.setProperty("--deckle",deckle(18,90,.35));
+$("scard").style.setProperty("--deckle",deckle(7,48,1.1));
+function reconLines(R){
+  const rc=R.recon;
+  return [
+    ["lines",R.counts.itemRows+" in = "+R.counts.base+" base + "+R.counts.options+" options + "+R.counts.refusedItems+" refused",rc.rowsTie,"ties","DOES NOT TIE"],
+    ["sections",R.counts.sections+" subtotals re-added against the base price",rc.sectionsTie,"to the cent","DOES NOT TIE"],
+    ["schedule","three payments re-added against the contract total",rc.scheduleTie,"to the cent","DOES NOT TIE"],
+    ["fields","every curly-brace placeholder filled",rc.fieldsFilled,"all filled","HOLES"],
+    ["sentences","every paragraph traced to your library, byte for byte",rc.provenanceOk,"all yours","NOT YOURS"],
+    ["refused",(rc.refusedShare_tenths/10).toFixed(1)+"% of item rows",rc.refusedShare_tenths<=200,"within tolerance","over 20% — do not trust"]
+  ];
+}
+function jump(){if(window.innerWidth<1000){const o=$("out");if(o&&o.scrollIntoView)o.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});}}
 function run(){
   const i=$("icsv").value,l=$("lcsv").value;
-  if(!i.trim()||!l.trim()){alert("Paste both files (or load the sample job).");return;}
+  if(!i.trim()||!l.trim()){showMsg("Add both files — the job's line items and your proposal library — or press “Try the sample business”.");return false;}
   let R;
-  try{R=window.PG.build(i,l,settings());}catch(e){alert(e.message);return;}
+  try{R=window.PG.build(i,l,settings());}catch(e){showMsg(e.message);return false;}
+  hideMsg();
   LAST=R; ACCEPTED=R.settings.accepted.slice();
+  $("empty").hidden=true; $("out").hidden=false;
   $("stage").style.display="grid";
-  const b=$("banner");
-  if(!R.recon.trusted){b.style.display="block";b.textContent=R.recon.banner;$("doc").innerHTML='<p style="font-family:var(--sans);color:var(--warn);font-weight:700">This proposal was withheld. Fix the reason in the banner above and run it again — a document you sign has no room for “probably fine”.</p>';}
-  else {b.style.display="none";$("doc").innerHTML=docHtml(R,false);
+  const trusted=R.recon.trusted, F=R.fields;
+  if(!trusted){
+    $("banner").style.display="flex"; $("okbanner").style.display="none";
+    $("bannertext").textContent=R.recon.banner;
+    $("figs").style.display="none";
+    $("doc").innerHTML='<p style="font-family:var(--sans);color:#a3322a;font-weight:700">This proposal was withheld. Fix the reason in the banner above and run it again — a document you sign has no room for “probably fine”.</p>';
+    $("scard").classList.add("withheld"); $("sc_proj").textContent="withheld — see the banner";
+    $("sc_tot").textContent="$ —"; $("sc_tot").classList.add("wait"); $("sc_opts").textContent="options · —"; $("sc_sched").textContent="schedule · —";
+    $("dl").disabled=true;
+  } else {
+    $("banner").style.display="none"; $("okbanner").style.display="flex";
+    $("oktext").textContent="Every sentence traced to your library, every total re-added to the cent — "+money(R.money.contractTotal)+" ready for signatures.";
+    $("figs").style.display="";
+    $("doc").innerHTML=docHtml(R,false);
     for(const cb of document.querySelectorAll("#doc input[type=checkbox]")) cb.addEventListener("change",()=>{
       const id=cb.dataset.opt;
       if(cb.checked){ if(!ACCEPTED.includes(id)) ACCEPTED.push(id); } else ACCEPTED=ACCEPTED.filter(x=>x!==id);
       window.__done=false; run();
-    });}
+    });
+    $("f_base").textContent=money(R.money.baseTotal);
+    $("f_based").textContent=R.counts.base+" lines · "+R.counts.sections+" sections";
+    $("f_total").textContent=money(R.money.contractTotal);
+    $("f_totald").textContent=R.counts.accepted?("with "+R.counts.accepted+" selected option"+(R.counts.accepted===1?"":"s")):"base price, no options yet";
+    $("f_opts").textContent=R.counts.accepted+" of "+R.counts.options;
+    $("scard").classList.remove("withheld"); $("sc_proj").textContent=F.project;
+    $("sc_tot").textContent=money(R.money.contractTotal); $("sc_tot").classList.remove("wait");
+    $("sc_opts").textContent="options · "+R.counts.accepted+" of "+R.counts.options;
+    $("sc_sched").textContent="schedule · "+R.schedule.map(s=>s.pct).join(" / ");
+    $("dl").disabled=false;
+  }
+  const nRef=R.refusedItems.length+R.refusedLibrary.length;
+  $("f_ref").textContent=String(nRef);
+  $("f_refd").textContent=(R.recon.refusedShare_tenths/10).toFixed(1)+"% of item rows";
   const refRows=R.refusedItems.map(r=>'<tr><td>items.csv</td><td class="n">'+r.line+'</td><td>'+esc(r.id)+'</td><td>'+esc(r.reason)+'</td></tr>')
     .concat(R.refusedLibrary.map(r=>'<tr><td>library.csv</td><td class="n">'+r.line+'</td><td>'+esc(r.key)+'</td><td>'+esc(r.reason)+'</td></tr>'));
   $("refT").innerHTML=refRows.join("")||'<tr><td colspan="4" class="note">Nothing refused.</td></tr>';
-  const rc=R.recon;
-  $("recon").innerHTML=
-   'self-audit, run every time\n'+
-   'lines      '+R.counts.itemRows+' in = '+R.counts.base+' base + '+R.counts.options+' options + '+R.counts.refusedItems+' refused  <span class="'+(rc.rowsTie?"ok":"bad")+'">'+(rc.rowsTie?"ties":"DOES NOT TIE")+'</span>\n'+
-   'sections   '+R.counts.sections+' subtotals re-added against the base price  <span class="'+(rc.sectionsTie?"ok":"bad")+'">'+(rc.sectionsTie?"to the cent":"DOES NOT TIE")+'</span>\n'+
-   'schedule   three payments re-added against the contract total  <span class="'+(rc.scheduleTie?"ok":"bad")+'">'+(rc.scheduleTie?"to the cent":"DOES NOT TIE")+'</span>\n'+
-   'fields     every curly-brace placeholder filled  <span class="'+(rc.fieldsFilled?"ok":"bad")+'">'+(rc.fieldsFilled?"all filled":"HOLES")+'</span>\n'+
-   'sentences  every paragraph traced to your library, byte for byte  <span class="'+(rc.provenanceOk?"ok":"bad")+'">'+(rc.provenanceOk?"all yours":"NOT YOURS")+'</span>\n'+
-   'refused    '+(rc.refusedShare_tenths/10).toFixed(1)+'% of item rows  <span class="'+(rc.refusedShare_tenths<=200?"ok":"bad")+'">'+(rc.refusedShare_tenths<=200?"within tolerance":"over 20% — do not trust")+'</span>';
+  $("recon").innerHTML=reconLines(R).map(x=>'<li><span class="rk">'+x[0]+'</span><span class="rd">'+esc(x[1])+'</span><span class="rs '+(x[2]?"ok":"bad")+'">'+(x[2]?x[3]:x[4])+'</span></li>').join("");
+  $("csv").disabled=false; $("print").disabled=false;
   window.__done=true;
+  return true;
 }
-$("sample").addEventListener("click",()=>{$("icsv").value=SAMPLE_I;$("lcsv").value=SAMPLE_L;$("fict").style.display="inline-block";ACCEPTED=[];window.__done=false;run();});
-$("go").addEventListener("click",()=>{window.__done=false;run();});
+function setState(which,name,text){
+  $(which==="i"?"st_i":"st_l").textContent="✓ "+name+" · "+Math.max(0,text.trim().split(/\r?\n/).length-1)+" rows";
+  $(which==="i"?"drop_i":"drop_l").classList.add("loaded");
+}
+function wire(input,drop,which){
+  const read=f=>{const rd=new FileReader();rd.onload=()=>{$(which==="i"?"icsv":"lcsv").value=rd.result;setState(which,f.name,rd.result);
+    if($("icsv").value.trim()&&$("lcsv").value.trim()){window.__done=false;if(run())jump();}};rd.readAsText(f);};
+  $(input).addEventListener("change",e=>{const f=e.target.files[0];if(f)read(f);});
+  ["dragenter","dragover"].forEach(ev=>$(drop).addEventListener(ev,e=>{e.preventDefault();$(drop).classList.add("over");}));
+  ["dragleave","drop"].forEach(ev=>$(drop).addEventListener(ev,e=>{e.preventDefault();$(drop).classList.remove("over");}));
+  $(drop).addEventListener("drop",e=>{const f=e.dataTransfer&&e.dataTransfer.files[0];if(f)read(f);});
+}
+wire("fi_items","drop_i","i"); wire("fi_lib","drop_l","l");
+$("sample").addEventListener("click",()=>{$("icsv").value=SAMPLE_I;$("lcsv").value=SAMPLE_L;$("fict").style.display="inline-block";
+  setState("i","sample items.csv",SAMPLE_I);setState("l","sample library.csv",SAMPLE_L);ACCEPTED=[];window.__done=false;if(run())jump();});
+$("go").addEventListener("click",()=>{window.__done=false;if(run())jump();});
 for(const id of ["s_sched","s_days","s_detail"]) $(id).addEventListener("change",()=>{if(LAST){window.__done=false;run();}});
 $("dl").addEventListener("click",()=>{
-  if(!LAST){alert("Build the proposal first.");return;}
-  if(!LAST.recon.trusted){alert("This proposal was withheld — fix the banner's reason first.");return;}
-  const css=document.querySelector("style").textContent;
-  const html='<!doctype html><html><head><meta charset="utf-8"><title>Proposal — '+esc(LAST.fields.project)+'</title><style>'+css+' body{background:#fff;padding:0} #doc{box-shadow:none;border:0}</style></head><body><div id="doc">'+docHtml(LAST,true)+'</div></body></html>';
+  if(!LAST){showMsg("Build the proposal first.");return;}
+  if(!LAST.recon.trusted){showMsg("This proposal was withheld — fix the banner's reason first.");return;}
+  const html='<!doctype html><html><head><meta charset="utf-8"><title>Proposal — '+esc(LAST.fields.project)+'</title><style>'+DOC_CSS+'</style></head><body><div id="doc">'+docHtml(LAST,true)+'</div></body></html>';
   const b=new Blob([html],{type:"text/html"});const u=URL.createObjectURL(b);
-  const a=document.createElement("a");a.href=u;a.download="proposal.html";a.click();URL.revokeObjectURL(u);
+  const a=document.createElement("a");a.href=u;a.download="proposal.html";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(u);
 });
+$("csv").addEventListener("click",()=>{
+  if(!LAST)return;
+  const rows=[["finding","file","row","id_or_key","detail"]];
+  LAST.refusedItems.forEach(r=>rows.push(["refused row","items.csv",r.line,r.id,r.reason]));
+  LAST.refusedLibrary.forEach(r=>rows.push(["refused row","library.csv",r.line,r.key,r.reason]));
+  reconLines(LAST).forEach(x=>rows.push(["self-audit: "+x[0],"","","",x[1]+" — "+(x[2]?x[3]:x[4])]));
+  if(!LAST.recon.trusted) rows.push(["withheld","","","",LAST.recon.banner]);
+  const blob=new Blob([rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(",")).join("\n")+"\n"],{type:"text/csv"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="proposal-findings.csv";document.body.appendChild(a);a.click();a.remove();
+});
+$("print").addEventListener("click",()=>window.print());
+$("theme").addEventListener("click",()=>{const d=document.documentElement;
+  d.dataset.theme=(d.dataset.theme==="dark"||(!d.dataset.theme&&matchMedia("(prefers-color-scheme: dark)").matches))?"light":"dark";});
 window.__loaded=true;
 </script></body></html>
